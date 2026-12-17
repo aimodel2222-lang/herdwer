@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حارس الجهاز</title>
+<style>
+:root {
+  --bg: #070b14;
+  --text: #e8eefc;
+  --muted: #8b9ab3;
+  --muted-2: #66758d;
+  --card: rgba(17, 26, 45, .86);
+  --stroke: rgba(148, 163, 184, .13);
+  --safe: #34d399;
+  --safe-soft: rgba(52, 211, 153, .13);
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, .13);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, .14);
+  --cyan: #22d3ee;
+  --ring-color: #34d399;
+  --radius: 20px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { min-height: 100%; }
+body {
+  background:
+    radial-gradient(900px 520px at 88% -12%, rgba(34, 211, 238, .13), transparent 62%),
+    radial-gradient(760px 480px at 4% 108%, rgba(52, 211, 153, .08), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+  padding: 14px 26px 18px 94px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow-x: hidden;
+}
+.app { max-width: 1500px; margin: 0 auto; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; padding: 6px 2px 16px;
+}
+.brand { display: flex; align-items: center; gap: 13px; }
+.logo {
+  width: 46px; height: 46px; border-radius: 14px;
+  display: grid; place-items: center; color: #071018;
+  background: linear-gradient(145deg, #67e8f9, #34d399 68%);
+  box-shadow: 0 8px 26px rgba(34, 211, 238, .28), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.logo svg { width: 27px; height: 27px; }
+.brand h1 { font-size: 21px; font-weight: 800; letter-spacing: -.2px; }
+.brand p { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.top-right { display: flex; align-items: center; gap: 18px; }
+.status-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-width: 104px; justify-content: center;
+  padding: 9px 16px; border-radius: 999px;
+  background: var(--safe-soft); color: #86efac;
+  border: 1px solid rgba(52, 211, 153, .22);
+  font-weight: 700; font-size: 13.5px;
+  transition: all .35s ease;
+}
+body[data-state="warning"] .status-pill {
+  background: var(--warn-soft); color: var(--warn); border-color: rgba(251,191,36,.3);
+}
+body[data-state="danger"] .status-pill {
+  background: var(--danger-soft); color: var(--danger); border-color: rgba(251,113,133,.36);
+  animation: pillPulse 1.6s ease-in-out infinite;
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: currentColor; box-shadow: 0 0 10px currentColor;
+}
+body[data-state="safe"] .status-dot { animation: breathe 2.6s ease-in-out infinite; }
+.clock { text-align: left; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.clock b { display: block; color: var(--text); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+
+.banner {
+  display: flex; align-items: center; gap: 14px;
+  padding: 13px 18px; margin-bottom: 16px;
+  border-radius: 16px; border: 1px solid rgba(251, 191, 36, .32);
+  background: linear-gradient(100deg, rgba(251,191,36,.16), rgba(251,191,36,.05) 55%, rgba(17,26,45,.4));
+  transition: all .3s ease;
+}
+.banner.danger {
+  border-color: rgba(251,113,133,.44);
+  background: linear-gradient(100deg, rgba(251,113,133,.2), rgba(251,113,133,.06) 55%, rgba(17,26,45,.4));
+  animation: bannerPulse 2s ease-in-out infinite;
+}
+.banner.hidden { display: none; }
+.banner-icon {
+  width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px;
+  display: grid; place-items: center; font-size: 21px; font-weight: 800;
+  color: #1a1305; background: var(--warn);
+}
+.banner.danger .banner-icon { color: #26080c; background: var(--danger); }
+.banner-body { flex: 1; min-width: 0; }
+.banner-body h2 { font-size: 14.5px; font-weight: 800; }
+.banner.danger .banner-body h2 { color: #fda4af; }
+.banner:not(.danger) .banner-body h2 { color: #fcd34d; }
+.banner-body p { color: var(--muted); font-size: 12.5px; margin-top: 3px; line-height: 1.6; }
+.banner-level {
+  font-size: 11.5px; font-weight: 800; color: var(--warn);
+  border: 1px solid currentColor; border-radius: 999px; padding: 5px 12px; opacity: .95;
+}
+.banner.danger .banner-level { color: var(--danger); }
+
+.grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px; align-items: stretch;
+}
+.card {
+  position: relative; overflow: hidden;
+  background: linear-gradient(158deg, rgba(25, 36, 60, .92), rgba(12, 19, 33, .94));
+  border: 1px solid var(--stroke); border-radius: var(--radius);
+  padding: 16px 18px; min-width: 0;
+  box-shadow: 0 12px 34px rgba(2, 6, 15, .34), inset 0 1px 0 rgba(255,255,255,.045);
+}
+.card::after {
+  content: ""; position: absolute; inset: 0 auto auto 0; width: 70%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(103, 232, 249, .22), transparent);
+  pointer-events: none;
+}
+.span-2 { grid-column: span 2; }
+.span-4 { grid-column: span 4; }
+.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.card-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 800; }
+.card-title svg { width: 17px; height: 17px; color: var(--cyan); opacity: .9; }
+.card-sub { font-size: 10.5px; color: var(--muted-2); font-weight: 600; letter-spacing: .2px; }
+
+.cpu-main { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 20px; align-items: center; }
+.gauge-wrap { position: relative; width: 184px; height: 184px; margin: 0 auto; }
+.gauge { width: 100%; height: 100%; transform: rotate(0deg); }
+.gauge-track { fill: none; stroke: rgba(148, 163, 184, .12); stroke-width: 12; }
+.gauge-ticks {
+  fill: none; stroke: rgba(148, 163, 184, .22); stroke-width: 2;
+  stroke-dasharray: 1 9.4; stroke-linecap: round;
+}
+.gauge-ring {
+  fill: none; stroke: var(--ring-color); stroke-width: 12; stroke-linecap: round;
+  transition: stroke-dashoffset .85s cubic-bezier(.22,.8,.3,1), stroke .4s ease;
+  filter: drop-shadow(0 0 7px var(--ring-color));
+}
+.gauge-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; gap: 1px;
+}
+.big-value { font-size: 41px; font-weight: 800; line-height: 1; letter-spacing: -1.4px; font-variant-numeric: tabular-nums; }
+.big-value .unit { font-size: 15px; font-weight: 700; color: var(--muted); margin-right: 3px; letter-spacing: 0; }
+.gauge-label { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+.mini-pill {
+  margin-top: 7px; padding: 3px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+  color: var(--safe); background: var(--safe-soft); border: 1px solid rgba(52,211,153,.2);
+}
+.mini-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: rgba(251,191,36,.24); }
+.mini-pill.danger { color: var(--danger); background: var(--danger-soft); border-color: rgba(251,113,133,.26); }
+
+.cpu-side { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.metric-row { display: flex; flex-direction: column; gap: 6px; }
+.metric-line { display: flex; justify-content: space-between; align-items: baseline; }
+.metric-line span { font-size: 11.5px; color: var(--muted); }
+.metric-line strong { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 99px; background: rgba(148,163,184,.12); overflow: hidden; }
+.bar i {
+  display: block; height: 100%; width: 0%; border-radius: inherit;
+  background: linear-gradient(90deg, #22d3ee, #34d399);
+  transition: width .7s cubic-bezier(.22,.8,.3,1), background .4s ease;
+}
+.bar i.warn { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+.bar i.danger { background: linear-gradient(90deg, #fb7185, #ef4444); }
+.cores { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; align-items: end; }
+.core { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.core-track {
+  width: 100%; height: 38px; border-radius: 6px; background: rgba(148,163,184,.1);
+  display: flex; align-items: flex-end; overflow: hidden;
+}
+.core-track i {
+  display: block; width: 100%; height: 4%; border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #67e8f9, #0891b2);
+  transition: height .65s cubic-bezier(.22,.8,.3,1), background .4s ease;
+}
+.core-track i.warn { background: linear-gradient(180deg, #fcd34d, #d97706); }
+.core-track i.danger { background: linear-gradient(180deg, #fda4af, #e11d48); }
+.core b { font-size: 8.5px; font-weight: 700; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+.cpu-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fact {
+  background: rgba(7, 12, 23, .46); border: 1px solid rgba(148,163,184,.09);
+  border-radius: 11px; padding: 8px 10px; min-width: 0;
+}
+.fact small { display: block; color: var(--muted-2); font-size: 9.5px; margin-bottom: 3px; white-space: nowrap; }
+.fact strong { display: block; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+.ring-block { display: flex; align-items: center; gap: 16px; }
+.ring-wrap { position: relative; width: 112px; height: 112px; flex: 0 0 112px; }
+.ring-wrap .gauge-ring { stroke-width: 10; }
+.ring-wrap .big-value { font-size: 26px; letter-spacing: -.8px; }
+.ring-wrap .big-value .unit { font-size: 11px; }
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.ring-caption { font-size: 9.5px; color: var(--muted); }
+.stat-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+.stat-row span { color: var(--muted); white-space: nowrap; }
+.stat-row strong { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat-row strong.accent { color: var(--cyan); }
+.stat-row strong.warn-text { color: var(--warn); }
+.stat-row strong.danger-text { color: var(--danger); }
+.sub-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; }
+.sub-stat {
+  background: rgba(7,12,23,.42); border: 1px solid rgba(148,163,184,.08);
+  border-radius: 11px; padding: 8px 10px;
+}
+.sub-stat small { display: block; color: var(--muted-2); font-size: 9.5px; margin-bottom: 2px; }
+.sub-stat strong { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sub-stat strong .unit { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+
+.fans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fan {
+  background: rgba(7, 12, 23, .42); border: 1px solid rgba(148,163,184,.08);
+  border-radius: 13px; padding: 10px 11px; display: flex; flex-direction: column; gap: 7px;
+}
+.fan-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.fan-name { font-size: 10.5px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan svg { width: 19px; height: 19px; color: var(--cyan); opacity: .85; flex: 0 0 19px; }
+.fan.spin svg { animation: spin linear infinite; }
+.fan-rpm { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.4px; }
+.fan-rpm .unit { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.fan-bar { height: 5px; }
+.fan-bar i { background: linear-gradient(90deg, #22d3ee, #67e8f9); }
+.fan-foot { display: flex; justify-content: space-between; gap: 6px; font-size: 8.5px; color: var(--muted-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fan-foot span { overflow: hidden; text-overflow: ellipsis; }
+.empty { color: var(--muted-2); font-size: 11.5px; padding: 14px 0; text-align: center; }
+
+.disk-bar { height: 9px; }
+.disk-bar i { background: linear-gradient(90deg, #22d3ee, #34d399); }
+.net-card .net-rows { display: flex; flex-direction: column; gap: 9px; }
+.net-row { display: flex; align-items: center; gap: 10px; }
+.net-ico {
+  width: 30px; height: 30px; border-radius: 9px; flex: 0 0 30px;
+  display: grid; place-items: center; background: rgba(34, 211, 238, .1); color: var(--cyan);
+}
+.net-ico.up { background: rgba(52, 211, 153, .1); color: var(--safe); }
+.net-ico svg { width: 15px; height: 15px; }
+.net-main { flex: 1; min-width: 0; }
+.net-main small { display: block; color: var(--muted-2); font-size: 9.5px; }
+.net-main strong { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.net-main strong .unit { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+.net-total { font-size: 9.5px; color: var(--muted-2); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.sensors-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sensor-count { font-size: 10px; color: var(--muted-2); background: rgba(148,163,184,.08); border-radius: 999px; padding: 3px 10px; }
+.sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 7px; }
+.sensor {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  background: rgba(7, 12, 23, .4); border: 1px solid rgba(148,163,184,.07);
+  border-radius: 10px; padding: 7px 10px;
+}
+.sensor-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 6px; background: var(--safe); box-shadow: 0 0 7px currentColor; }
+.sensor-dot.mid { background: var(--cyan); color: var(--cyan); }
+.sensor-dot.warn { background: var(--warn); color: var(--warn); }
+.sensor-dot.danger { background: var(--danger); color: var(--danger); animation: breathe 1.4s ease-in-out infinite; }
+.sensor-name { flex: 1; min-width: 0; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sensor-name small { display: block; font-size: 8px; color: var(--muted-2); letter-spacing: .4px; direction: ltr; text-align: right; }
+.sensor strong { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.sys-list { display: flex; flex-direction: column; gap: 7px; }
+.sys-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; border-bottom: 1px dashed rgba(148,163,184,.08); padding-bottom: 6px; }
+.sys-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.sys-row span { color: var(--muted-2); white-space: nowrap; }
+.sys-row strong { font-weight: 700; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sys-row strong.ltr { direction: ltr; }
+
+footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 14px; padding: 0 3px; color: var(--muted-2); font-size: 10.5px;
+}
+.legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.legend b { color: var(--muted); font-weight: 600; }
+.legend .pill { display: inline-flex; align-items: center; gap: 6px; }
+.legend .d { width: 6px; height: 6px; border-radius: 50%; }
+.legend .d.safe { background: var(--safe); }
+.legend .d.warn { background: var(--warn); }
+.legend .d.danger { background: var(--danger); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes pillPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,113,133,.24); }
+  50% { box-shadow: 0 0 0 7px rgba(251,113,133,0); }
+}
+@keyframes bannerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,113,133,.12); }
+  50% { box-shadow: 0 8px 34px rgba(251,113,133,.17); }
+}
+@media (max-width: 1120px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .span-4, .span-2 { grid-column: span 2; }
+}
+</style>
+</head>
+<body data-state="safe">
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l7 3v5.5c0 4.6-3 7.9-7 9.5-4-1.6-7-4.9-7-9.5V6l7-3z" fill="currentColor" stroke="none" opacity=".18"/>
+          <path d="M12 3l7 3v5.5c0 4.6-3 7.9-7 9.5-4-1.6-7-4.9-7-9.5V6l7-3z"/>
+          <path d="M7.5 12h2.2l1.3-2.6 2 5 1.3-2.4h2.2"/>
+        </svg>
+      </div>
+      <div>
+        <h1>حارس الجهاز</h1>
+        <p>مراقبة حرارية شاملة للمعالج وكل القطع</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="status-pill"><span class="status-dot"></span><span id="statusText">جارٍ الفحص</span></div>
+      <div class="clock"><b id="clock">--:--:--</b><span>آخر تحديث</span></div>
+    </div>
+  </header>
+
+  <section class="banner hidden" id="banner">
+    <div class="banner-icon" id="bannerIcon">!</div>
+    <div class="banner-body">
+      <h2 id="bannerTitle"></h2>
+      <p id="bannerDetail"></p>
+    </div>
+    <div class="banner-level" id="bannerLevel">تحذير</div>
+  </section>
+
+  <main class="grid">
+    <section class="card span-2">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="currentColor" stroke="none" opacity=".55"/></svg>
+          المعالج
+        </div>
+        <div class="card-sub" id="cpuModel">—</div>
+      </div>
+      <div class="cpu-main">
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 200 200">
+            <circle class="gauge-track" cx="100" cy="100" r="86"/>
+            <circle class="gauge-ticks" cx="100" cy="100" r="94"/>
+            <circle class="gauge-ring" id="tempRing" cx="100" cy="100" r="86" transform="rotate(-90 100 100)"/>
+          </svg>
+          <div class="gauge-center">
+            <div class="big-value"><span id="cpuTemp">—</span><span class="unit">°م</span></div>
+            <div class="gauge-label">حرارة المعالج</div>
+            <div class="mini-pill" id="tempState">—</div>
+          </div>
+        </div>
+        <div class="cpu-side">
+          <div class="metric-row">
+            <div class="metric-line"><span>استهلاك المعالج</span><strong id="cpuUsage">—</strong></div>
+            <div class="bar"><i id="cpuUsageBar"></i></div>
+          </div>
+          <div class="cores" id="cores"></div>
+          <div class="cpu-facts">
+            <div class="fact"><small>التردد الأساسي</small><strong id="cpuFreq">—</strong></div>
+            <div class="fact"><small>الأنوية</small><strong id="cpuCoresFact">—</strong></div>
+            <div class="fact"><small>حد السرعة</small><strong id="cpuLimit">—</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7V5h10v2M7 17v2h10v-2"/><path d="M7 11h4M7 13.5h7" stroke-linecap="round"/></svg>
+          الذاكرة
+        </div>
+        <div class="card-sub" id="memTotal">—</div>
+      </div>
+      <div class="ring-block">
+        <div class="ring-wrap">
+          <svg class="gauge" viewBox="0 0 200 200">
+            <circle class="gauge-track" cx="100" cy="100" r="86"/>
+            <circle class="gauge-ticks" cx="100" cy="100" r="94"/>
+            <circle class="gauge-ring" id="memRing" cx="100" cy="100" r="86" transform="rotate(-90 100 100)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="big-value"><span id="memPercent">—</span><span class="unit">%</span></div>
+            <div class="ring-caption">مستخدَمة</div>
+          </div>
+        </div>
+        <div class="stat-list">
+          <div class="stat-row"><span>المستخدم</span><strong id="memUsed">—</strong></div>
+          <div class="stat-row"><span>المتاح</span><strong id="memAvail">—</strong></div>
+          <div class="stat-row"><span>ملف التبديل</span><strong id="memSwap">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="7.5" width="16" height="9" rx="2.5"/><path d="M21.5 10.5v3"/><rect x="5" y="10" width="7" height="4" rx="1" fill="currentColor" stroke="none" opacity=".55"/></svg>
+          البطارية
+        </div>
+        <div class="card-sub" id="batteryState">—</div>
+      </div>
+      <div class="ring-block">
+        <div class="ring-wrap">
+          <svg class="gauge" viewBox="0 0 200 200">
+            <circle class="gauge-track" cx="100" cy="100" r="86"/>
+            <circle class="gauge-ticks" cx="100" cy="100" r="94"/>
+            <circle class="gauge-ring" id="batteryRing" cx="100" cy="100" r="86" transform="rotate(-90 100 100)"/>
+          </svg>
+          <div class="ring-center">
+            <div class="big-value"><span id="batteryPercent">—</span><span class="unit">%</span></div>
+            <div class="ring-caption">البطارية</div>
+          </div>
+        </div>
+        <div class="stat-list">
+          <div class="stat-row"><span>المتبقي</span><strong id="batteryRemaining">—</strong></div>
+          <div class="stat-row"><span>الحرارة</span><strong id="batteryTemp">—</strong></div>
+          <div class="stat-row"><span>الدورات</span><strong id="batteryCycles">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c1.8-3.6 5.4-4.6 5.4-4.6s-.5 3.9-3.1 5.9M14.4 12c3.6 1.8 4.6 5.4 4.6 5.4s-3.9-.5-5.9-3.1M12 14.4c-1.8 3.6-5.4 4.6-5.4 4.6s.5-3.9 3.1-5.9M9.6 12C6 10.2 5 6.6 5 6.6s3.9.5 5.9 3.1"/></svg>
+          المراوح
+        </div>
+        <div class="card-sub" id="fanCount">—</div>
+      </div>
+      <div class="fans" id="fans"><div class="empty">جارٍ القراءة…</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6"/><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></svg>
+          القرص
+        </div>
+        <div class="card-sub" id="diskTotal">—</div>
+      </div>
+      <div class="stat-list" style="gap:9px">
+        <div class="stat-row"><span>المستخدَم</span><strong id="diskUsed">—</strong></div>
+        <div class="bar disk-bar"><i id="diskBar"></i></div>
+        <div class="stat-row"><span>المتوفر</span><strong class="accent" id="diskFree">—</strong></div>
+      </div>
+      <div class="sub-stats">
+        <div class="sub-stat"><small>قراءة</small><strong id="diskRead">—<span class="unit"> MB/s</span></strong></div>
+        <div class="sub-stat"><small>كتابة</small><strong id="diskWrite">—<span class="unit"> MB/s</span></strong></div>
+      </div>
+    </section>
+
+    <section class="card net-card">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9a13 13 0 0116 0M7 12.5a8.5 8.5 0 0110 0M9.8 16a4.4 4.4 0 014.4 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none"/></svg>
+          الشبكة
+        </div>
+        <div class="card-sub" id="netState">—</div>
+      </div>
+      <div class="net-rows">
+        <div class="net-row">
+          <div class="net-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14M6 12l6 6 6-6"/></svg></div>
+          <div class="net-main"><small>تنزيل</small><strong id="netDown">—<span class="unit"> MB/s</span></strong></div>
+          <div class="net-total" id="netTotalDown">—</div>
+        </div>
+        <div class="net-row">
+          <div class="net-ico up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V6M6 12l6-6 6 6"/></svg></div>
+          <div class="net-main"><small>رفع</small><strong id="netUp">—<span class="unit"> MB/s</span></strong></div>
+          <div class="net-total" id="netTotalUp">—</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span-2">
+      <div class="sensors-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13.6V5.5a2.5 2.5 0 015 0v8.1a4.5 4.5 0 11-5 0z"/><circle cx="12.5" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>
+          حساسات الحرارة
+        </div>
+        <span class="sensor-count" id="sensorCount">—</span>
+      </div>
+      <div class="sensors" id="sensors"><div class="empty">جارٍ قراءة الحساسات…</div></div>
+    </section>
+
+    <section class="card span-2">
+      <div class="card-head">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="M7 9h5M7 12h8" stroke-linecap="round"/></svg>
+          النظام
+        </div>
+        <div class="card-sub" id="hostname">—</div>
+      </div>
+      <div class="sys-list">
+        <div class="sys-row"><span>الطراز</span><strong class="ltr" id="sysModel">—</strong></div>
+        <div class="sys-row"><span>نظام التشغيل</span><strong id="sysOs">—</strong></div>
+        <div class="sys-row"><span>مدة التشغيل</span><strong id="sysUptime">—</strong></div>
+        <div class="sys-row"><span>حمل النظام</span><strong id="sysLoad">—</strong></div>
+        <div class="sys-row"><span>العمليات</span><strong id="sysProcs">—</strong></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="legend">
+      <b>حدود الإنذار</b>
+      <span class="pill"><i class="d danger"></i> خطر: <span id="dangerThreshold">—</span></span>
+      <span class="pill"><i class="d warn"></i> تحذير: <span id="warnThreshold">—</span></span>
+    </div>
+    <div>تحديث تلقائي كل ثانيتين · تنبيه صوتي عند الخطر</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const num = (v, d) => (v === null || v === undefined || Number.isNaN(Number(v))) ? "—" : Number(v).toFixed(d);
+  const C = 2 * Math.PI * 86;
+  let lastDanger = false;
+  let sensorKeys = "";
+
+  function setRing(el, pct, color) {
+    const c = el.parentNode.querySelector(".gauge-ticks");
+    el.style.strokeDasharray = C;
+    el.style.strokeDashoffset = C * (1 - clamp(pct, 0, 100) / 100);
+    el.style.stroke = color;
+    if (c) { c.style.stroke = color; c.style.opacity = "0.22"; }
+  }
+
+  function levelColor(level) {
+    return level === "danger" ? "#fb7185" : level === "warning" ? "#fbbf24" : "#34d399";
+  }
+
+  function usageClass(v) {
+    return v >= 90 ? "danger" : v >= 70 ? "warn" : "";
+  }
+
+  function tempClass(t) {
+    if (t === null || t === undefined) return "";
+    if (t >= 95) return "danger";
+    if (t >= 85) return "warn";
+    if (t >= 60) return "mid";
+    return "";
+  }
+
+  const coresBox = $("cores");
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement("div");
+    el.className = "core";
+    el.innerHTML = '<div class="core-track"><i></i></div><b>' + (i + 1) + "</b>";
+    coresBox.appendChild(el);
+  }
+
+  window.update = function (d) {
+    document.body.dataset.state = d.overall;
+    $("statusText").textContent = d.overall === "danger" ? "خطر" : d.overall === "warning" ? "تحذير" : "آمن";
+    $("clock").textContent = d.time;
+    const th = d.thresholds || {};
+
+    const primary = d.alerts && d.alerts.length
+      ? (d.alerts.find((a) => a.level === "danger") || d.alerts[0]) : null;
+    const banner = $("banner");
+    if (primary) {
+      banner.classList.remove("hidden");
+      banner.classList.toggle("danger", primary.level === "danger");
+      $("bannerIcon").textContent = primary.level === "danger" ? "!" : "△";
+      $("bannerLevel").textContent = primary.level === "danger" ? "خطر" : "تحذير";
+      $("bannerTitle").textContent = primary.title;
+      let detail = primary.detail;
+      const extra = d.alerts.length - 1;
+      if (extra === 1) detail += " · يوجد تنبيه آخر.";
+      else if (extra === 2) detail += " · يوجد تنبيهان آخران.";
+      else if (extra > 2) detail += " · توجد " + extra + " تنبيهات أخرى.";
+      $("bannerDetail").textContent = detail;
+      lastDanger = primary.level === "danger";
+    } else {
+      banner.classList.add("hidden");
+      lastDanger = false;
+    }
+
+    const cpu = d.cpu;
+    $("cpuModel").textContent = cpu.model || "—";
+    $("cpuTemp").textContent = num(cpu.temp, 1);
+    const tempLevel = cpu.temp !== null && cpu.temp !== undefined
+      ? (cpu.temp >= th.cpu_temp_danger ? "danger" : cpu.temp >= th.cpu_temp_warn ? "warning" : "safe") : "safe";
+    setRing($("tempRing"), cpu.temp === null ? 0 : (cpu.temp - 25) / 75 * 100, levelColor(tempLevel));
+    const tempState = $("tempState");
+    tempState.className = "mini-pill" + (tempLevel === "danger" ? " danger" : tempLevel === "warning" ? " warn" : "");
+    tempState.textContent = tempLevel === "danger" ? "خطر" : tempLevel === "warning" ? "مرتفعة" : "طبيعية";
+
+    $("cpuUsage").textContent = num(cpu.usage, 0) + "%";
+    const usageBar = $("cpuUsageBar");
+    usageBar.style.width = clamp(cpu.usage, 0, 100) + "%";
+    usageBar.className = usageClass(cpu.usage);
+    const coreEls = coresBox.querySelectorAll(".core-track i");
+    (cpu.cores || []).forEach((v, i) => {
+      if (!coreEls[i]) return;
+      coreEls[i].style.height = clamp(v, 3, 100) + "%";
+      coreEls[i].className = usageClass(v);
+    });
+    $("cpuFreq").textContent = cpu.base_mhz ? (cpu.base_mhz / 1000).toFixed(1) + " GHz" : "—";
+    $("cpuCoresFact").textContent = cpu.logical_cores ? cpu.logical_cores + " خيوط" : "—";
+    const limit = cpu.speed_limit;
+    $("cpuLimit").textContent = limit === null || limit === undefined ? "—" : limit + "%";
+    $("cpuLimit").style.color = limit !== null && limit !== undefined && limit < 100 ? "var(--warn)" : "";
+
+    const mem = d.mem;
+    $("memTotal").textContent = num(mem.total_gb, 1) + " GB";
+    $("memPercent").textContent = num(mem.percent, 0);
+    $("memUsed").textContent = num(mem.used_gb, 1) + " GB";
+    $("memAvail").textContent = num(mem.available_gb, 1) + " GB";
+    $("memSwap").textContent = mem.swap_used_gb > 0 ? num(mem.swap_used_gb, 1) + " GB" : "0 GB";
+    const memLevel = mem.percent >= 90 ? "danger" : mem.percent >= 75 ? "warning" : "safe";
+    setRing($("memRing"), mem.percent, levelColor(memLevel));
+
+    const b = d.battery;
+    const bPercent = b ? b.percent : 0;
+    const bLevel = !b ? "safe" : b.percent <= 10 ? "danger" : b.percent <= 20 ? "warning" : "safe";
+    setRing($("batteryRing"), bPercent, levelColor(bLevel));
+    $("batteryPercent").textContent = b ? num(b.percent, 0) : "—";
+    let bState = "غير متوفرة";
+    if (b) {
+      if (b.charging) bState = "يشحن";
+      else if (b.plugged) bState = b.percent >= 99 ? "مكتملة" : "متصل — لا يشحن";
+      else bState = "على البطارية";
+    }
+    $("batteryState").textContent = bState;
+    $("batteryRemaining").textContent = !b ? "—"
+      : (b.remaining_text || (b.charging ? "قيد الشحن" : b.plugged ? "—" : "—"));
+    $("batteryTemp").textContent = d.battery_temp === null || d.battery_temp === undefined ? "—" : num(d.battery_temp, 1) + "°م";
+    $("batteryTemp").className = d.battery_temp >= 40 ? "warn-text" : "";
+    $("batteryCycles").textContent = b && b.cycles !== null && b.cycles !== undefined ? b.cycles : "—";
+
+    const fans = d.fans || [];
+    $("fanCount").textContent = fans.length === 1 ? "مروحة واحدة" : fans.length === 2 ? "مروحتان" : fans.length ? fans.length + " مراوح" : "غير متوفرة";
+    const fansBox = $("fans");
+    if (!fans.length) {
+      fansBox.innerHTML = '<div class="empty">لم يتم العثور على مراوح قابلة للقراءة</div>';
+    } else {
+      const sig = fans.map((f) => f.name).join("|");
+      if (fansBox.dataset.sig !== sig) {
+        fansBox.dataset.sig = sig;
+        fansBox.innerHTML = fans.map((f, i) =>
+          '<div class="fan" data-i="' + i + '">' +
+            '<div class="fan-top"><span class="fan-name">' + f.name + "</span>" +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="2.4"/><path d="M12 9.6c1.8-3.6 5.4-4.6 5.4-4.6s-.5 3.9-3.1 5.9M14.4 12c3.6 1.8 4.6 5.4 4.6 5.4s-3.9-.5-5.9-3.1M12 14.4c-1.8 3.6-5.4 4.6-5.4 4.6s.5-3.9 3.1-5.9M9.6 12C6 10.2 5 6.6 5 6.6s3.9.5 5.9 3.1"/></svg></div>' +
+            '<div class="fan-rpm"><span class="rpm">—</span><span class="unit"> RPM</span></div>' +
+            '<div class="bar fan-bar"><i></i></div>' +
+            '<div class="fan-foot"><span class="pct">—</span><span class="lim">—</span></div>' +
+          "</div>"
+        ).join("");
+      }
+      fans.forEach((f) => {
+        const el = fansBox.querySelector('.fan[data-i="' + fans.indexOf(f) + '"]');
+        if (!el) return;
+        el.classList.toggle("spin", f.rpm > 0);
+        el.querySelector("svg").style.animationDuration = clamp(2.8 - (f.percent / 100) * 2.1, 0.55, 2.8) + "s";
+        el.querySelector(".rpm").textContent = num(f.rpm, 0);
+        const bar = el.querySelector(".fan-bar i");
+        bar.style.width = clamp(f.percent, 3, 100) + "%";
+        bar.className = f.percent >= 85 ? "warn" : "";
+        el.querySelector(".pct").textContent = "السرعة " + num(f.percent, 0) + "%";
+        el.querySelector(".lim").textContent = "أقصى " + num(f.max_rpm, 0) + " RPM";
+      });
+    }
+
+    const disk = d.disk;
+    $("diskTotal").textContent = num(disk.total_gb, 0) + " GB";
+    $("diskUsed").textContent = num(disk.used_gb, 0) + " GB · " + num(disk.percent, 0) + "%";
+    $("diskFree").textContent = num(disk.free_gb, 0) + " GB";
+    const diskBar = $("diskBar");
+    diskBar.style.width = clamp(disk.percent, 1, 100) + "%";
+    diskBar.className = disk.percent >= 90 ? "danger" : disk.percent >= 80 ? "warn" : "";
+    $("diskRead").innerHTML = (disk.read_mbps === null ? "—" : num(disk.read_mbps, 1)) + '<span class="unit"> MB/s</span>';
+    $("diskWrite").innerHTML = (disk.write_mbps === null ? "—" : num(disk.write_mbps, 1)) + '<span class="unit"> MB/s</span>';
+
+    const net = d.net;
+    $("netDown").innerHTML = (net.down_mbps === null ? "—" : num(net.down_mbps, 2)) + '<span class="unit"> MB/s</span>';
+    $("netUp").innerHTML = (net.up_mbps === null ? "—" : num(net.up_mbps, 2)) + '<span class="unit"> MB/s</span>';
+    $("netTotalDown").textContent = "إجمالي " + num(net.total_down_gb, 2) + " GB";
+    $("netTotalUp").textContent = "إجمالي " + num(net.total_up_gb, 2) + " GB";
+    $("netState").textContent = net.down_mbps > 0.05 || net.up_mbps > 0.05 ? "نشطة" : "هادئة";
+
+    const temps = d.temperatures || [];
+    $("sensorCount").textContent = temps.length + " حساساً";
+    const keySig = temps.map((t) => t.key).join(",");
+    const sensorsBox = $("sensors");
+    if (keySig !== sensorKeys) {
+      sensorKeys = keySig;
+      sensorsBox.innerHTML = temps.map((t) =>
+        '<div class="sensor" data-k="' + t.key + '">' +
+          '<span class="sensor-dot ' + tempClass(t.value) + '"></span>' +
+          '<div class="sensor-name">' + t.label + "<small>" + t.key + "</small></div>" +
+          '<strong>' + num(t.value, 1) + "°</strong>" +
+        "</div>"
+      ).join("");
+    } else {
+      temps.forEach((t) => {
+        const el = sensorsBox.querySelector('.sensor[data-k="' + t.key + '"]');
+        if (!el) return;
+        el.querySelector("strong").textContent = num(t.value, 1) + "°";
+        el.querySelector(".sensor-dot").className = "sensor-dot " + tempClass(t.value);
+      });
+    }
+
+    const sys = d.system;
+    $("hostname").textContent = sys.hostname || "—";
+    $("sysModel").textContent = sys.model || "—";
+    $("sysOs").textContent = sys.os || "—";
+    $("sysUptime").textContent = d.uptime || "—";
+    $("sysLoad").textContent = (sys.load || []).map((v) => num(v, 2)).join(" · ");
+    $("sysProcs").textContent = num(sys.processes, 0);
+    $("warnThreshold").textContent = "حرارة ≥ " + num(th.cpu_temp_warn, 0) + "°م";
+    $("dangerThreshold").textContent = "حرارة ≥ " + num(th.cpu_temp_danger, 0) + "°م";
+  };
+  window.addEventListener("error", function (e) {
+    try { window.webkit.messageHandlers.bridge.postMessage("JS error: " + e.message); } catch (_) {}
+  });
+  try { window.webkit.messageHandlers.bridge.postMessage("ready"); } catch (_) {}
+})();
+</script>
+</body>
+</html>
